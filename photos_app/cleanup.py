@@ -25,6 +25,7 @@ _SKIP_COMMANDS = {
     'dbshell',
     'collectstatic',
     'createsuperuser',
+    'ensure_admin',
     'changepassword',
     'cleanup_expired_files',
     'showmigrations',

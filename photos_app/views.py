@@ -108,6 +108,13 @@ def _is_owned_token(request: HttpRequest, token: str) -> bool:
     return token in request.session.get(OWNED_TOKENS_SESSION_KEY, [])
 
 
+def _can_delete_token(request: HttpRequest, token: str) -> bool:
+    if _is_owned_token(request, token):
+        return True
+    user = getattr(request, 'user', None)
+    return bool(user and user.is_authenticated and user.is_staff)
+
+
 def _is_bundle_valid(bundle: SharedBundle) -> bool:
     if bundle.is_expired:
         return False
@@ -545,7 +552,7 @@ def share_detail(request: HttpRequest, token: str) -> HttpResponse:
             'preview_url': file_entries[0]['preview_url'] if (single_file and single_file.is_image) else '',
             'qr_url': reverse('photos_app:qr_code', args=[token]),
             'delete_url': reverse('photos_app:delete_file', args=[token]),
-            'can_delete': _is_owned_token(request, token),
+            'can_delete': _can_delete_token(request, token),
             'remaining_seconds': bundle.remaining_seconds,
             'total_lifetime_seconds': bundle.total_lifetime_seconds,
         },
@@ -774,7 +781,7 @@ def qr_code(request: HttpRequest, token: str) -> HttpResponse:
 
 @require_POST
 def delete_file(request: HttpRequest, token: str) -> JsonResponse:
-    if not _is_owned_token(request, token):
+    if not _can_delete_token(request, token):
         return JsonResponse({'error': 'You do not have permission to delete this transfer.'}, status=403)
 
     bundle = SharedBundle.objects.filter(token=token).first()

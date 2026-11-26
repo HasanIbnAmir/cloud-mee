@@ -8,6 +8,7 @@ import zipfile
 from datetime import timedelta
 from io import StringIO
 
+from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.core.management import call_command
@@ -465,3 +466,55 @@ class CloudMeeTests(TestCase):
         self.assertEqual(reveal2.status_code, 410)
         page2 = self.client.get(reverse('photos_app:share_detail', args=[token]))
         self.assertEqual(page2.status_code, 410)
+
+    def test_ensure_admin_command_and_admin_can_delete_any_transfer(self):
+        User = get_user_model()
+        old_user = os.environ.get('DJANGO_ADMIN_USERNAME')
+        old_pass = os.environ.get('DJANGO_ADMIN_PASSWORD')
+        try:
+            os.environ['DJANGO_ADMIN_USERNAME'] = 'siteadmin'
+            os.environ['DJANGO_ADMIN_PASSWORD'] = 'StrongTestPass!123'
+            out = StringIO()
+            call_command('ensure_admin', stdout=out)
+            self.assertIn('Created admin user "siteadmin"', out.getvalue())
+
+            admin_user = User.objects.get(username='siteadmin')
+            self.assertTrue(admin_user.is_superuser)
+            self.assertTrue(admin_user.is_staff)
+            self.assertTrue(admin_user.check_password('StrongTestPass!123'))
+
+            # Idempotent update on reboot
+            os.environ['DJANGO_ADMIN_PASSWORD'] = 'UpdatedPass!456'
+            out2 = StringIO()
+            call_command('ensure_admin', stdout=out2)
+            self.assertIn('Updated admin user "siteadmin"', out2.getvalue())
+            admin_user.refresh_from_db()
+            self.assertTrue(admin_user.check_password('UpdatedPass!456'))
+        finally:
+            if old_user is None:
+                os.environ.pop('DJANGO_ADMIN_USERNAME', None)
+            else:
+                os.environ['DJANGO_ADMIN_USERNAME'] = old_user
+            if old_pass is None:
+                os.environ.pop('DJANGO_ADMIN_PASSWORD', None)
+            else:
+                os.environ['DJANGO_ADMIN_PASSWORD'] = old_pass
+
+        # A regular user uploads a file
+        uploader = Client()
+        res = self._upload_sample(client=uploader, name='oops.txt', content=b'delete me please')
+        token = res.json()['token']
+        bundle = SharedBundle.objects.get(token=token)
+        file_path = bundle.files.first().file.path
+
+        # Logged-in admin sees Delete button and can delete it
+        admin_client = Client()
+        admin_client.force_login(admin_user)
+        page = admin_client.get(reverse('photos_app:share_detail', args=[token]))
+        self.assertEqual(page.status_code, 200)
+        self.assertContains(page, 'share-delete-btn')
+
+        del_res = admin_client.post(reverse('photos_app:delete_file', args=[token]))
+        self.assertEqual(del_res.status_code, 200)
+        self.assertFalse(SharedBundle.objects.filter(token=token).exists())
+        self.assertFalse(os.path.exists(file_path))
