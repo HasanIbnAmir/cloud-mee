@@ -53,7 +53,10 @@ def upload_to_uuid_path(instance: 'SharedFile', filename: str) -> str:
 
 
 def default_expiry():
-    minutes = getattr(settings, 'CLOUDMEE_DEFAULT_EXPIRY_MINUTES', 10)
+    allowed = getattr(settings, 'CLOUDMEE_ALLOWED_EXPIRY_MINUTES', (3, 5))
+    minutes = getattr(settings, 'CLOUDMEE_DEFAULT_EXPIRY_MINUTES', 5)
+    if minutes not in allowed:
+        minutes = allowed[-1]
     return timezone.now() + timedelta(minutes=minutes)
 
 

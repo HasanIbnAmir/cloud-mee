@@ -77,7 +77,10 @@ class CloudMeeTests(TestCase):
         res = self.client.get(reverse('photos_app:index'))
         self.assertEqual(res.status_code, 200)
         self.assertContains(res, 'Cloud Mee')
-        self.assertContains(res, '10 min')
+        self.assertContains(res, '3 min')
+        self.assertContains(res, '5 min')
+        self.assertNotContains(res, '30 min')
+        self.assertNotContains(res, '1 hour')
         self.assertContains(res, 'multiple')
 
     def test_single_upload_share_download_and_qr(self):
@@ -88,7 +91,7 @@ class CloudMeeTests(TestCase):
         self.assertEqual(data['original_name'], 'report.txt')
         self.assertEqual(data['file_count'], 1)
         self.assertFalse(data['is_batch'])
-        self.assertTrue(540 <= data['remaining_seconds'] <= 600)
+        self.assertTrue(240 <= data['remaining_seconds'] <= 300)
 
         bundle = SharedBundle.objects.get(token=data['token'])
         shared = bundle.files.first()
@@ -230,13 +233,18 @@ class CloudMeeTests(TestCase):
         self.assertEqual(dl2.status_code, 410)
 
     def test_custom_expiry_and_invalid_fallback(self):
-        res_30 = self._upload_sample(extra_data={'expiry_minutes': '30'})
-        self.assertEqual(res_30.status_code, 201)
-        self.assertTrue(1740 <= res_30.json()['remaining_seconds'] <= 1800)
+        res_3 = self._upload_sample(extra_data={'expiry_minutes': '3'})
+        self.assertEqual(res_3.status_code, 201)
+        self.assertTrue(150 <= res_3.json()['remaining_seconds'] <= 180)
 
-        res_bad = self._upload_sample(extra_data={'expiry_minutes': '9999'})
+        res_5 = self._upload_sample(extra_data={'expiry_minutes': '5'})
+        self.assertEqual(res_5.status_code, 201)
+        self.assertTrue(270 <= res_5.json()['remaining_seconds'] <= 300)
+
+        # Disallowed values like 10 or 30 fall back to default 5 min
+        res_bad = self._upload_sample(extra_data={'expiry_minutes': '30'})
         self.assertEqual(res_bad.status_code, 201)
-        self.assertTrue(540 <= res_bad.json()['remaining_seconds'] <= 600)
+        self.assertTrue(270 <= res_bad.json()['remaining_seconds'] <= 300)
 
     def test_rejects_empty_and_oversized_files(self):
         empty_res = self._upload_sample(content=b'')
@@ -406,7 +414,7 @@ class CloudMeeTests(TestCase):
         # Valid text snippet
         res = self.client.post(
             reverse('photos_app:upload_text'),
-            data='{"text_title": "Wi-Fi Password", "text_content": "SSID: HomeNet\\nPass: 12345678", "expiry_minutes": "10"}',
+            data='{"text_title": "Wi-Fi Password", "text_content": "SSID: HomeNet\\nPass: 12345678", "expiry_minutes": "5"}',
             content_type='application/json',
         )
         self.assertEqual(res.status_code, 201)

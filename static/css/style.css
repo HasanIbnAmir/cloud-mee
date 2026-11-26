@@ -211,6 +211,8 @@ body {
   display: flex;
   align-items: center;
   gap: 0.7rem;
+  flex: 1 1 220px;
+  min-width: 0;
 }
 
 .receive-bar-label strong {
@@ -235,9 +237,7 @@ body {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  flex: 1;
-  justify-content: flex-end;
-  min-width: 220px;
+  flex: 0 0 auto;
 }
 
 .pickup-input {
@@ -897,7 +897,7 @@ body {
 
 .segmented-control {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 0.45rem;
   padding: 0.3rem;
   background: var(--surface-subtle);

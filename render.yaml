@@ -17,4 +17,4 @@ services:
       - key: CLOUDMEE_MAX_FILES_PER_UPLOAD
         value: "25"
       - key: CLOUDMEE_DEFAULT_EXPIRY_MINUTES
-        value: "10"
+        value: "5"

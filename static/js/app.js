@@ -771,7 +771,7 @@
           body: JSON.stringify({
             text_title: textTitleInput.value.trim(),
             text_content: content,
-            expiry_minutes: selectedExpiry ? selectedExpiry.value : '10',
+            expiry_minutes: selectedExpiry ? selectedExpiry.value : '5',
             burn_after_download: Boolean(burnCheckbox && burnCheckbox.checked),
           }),
         });

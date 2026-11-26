@@ -34,9 +34,15 @@ ALREADY_COMPRESSED_EXTS = frozenset({
 })
 
 
+def _get_default_expiry_minutes() -> int:
+    allowed = getattr(settings, 'CLOUDMEE_ALLOWED_EXPIRY_MINUTES', (3, 5))
+    configured = getattr(settings, 'CLOUDMEE_DEFAULT_EXPIRY_MINUTES', 5)
+    return configured if configured in allowed else allowed[-1]
+
+
 def _get_allowed_expiry_options() -> list[dict]:
-    allowed = getattr(settings, 'CLOUDMEE_ALLOWED_EXPIRY_MINUTES', (5, 10, 30, 60))
-    default_minutes = getattr(settings, 'CLOUDMEE_DEFAULT_EXPIRY_MINUTES', 10)
+    allowed = getattr(settings, 'CLOUDMEE_ALLOWED_EXPIRY_MINUTES', (3, 5))
+    default_minutes = _get_default_expiry_minutes()
     options = []
     for mins in allowed:
         label = '1 hour' if mins == 60 else f'{mins} min'
@@ -49,8 +55,8 @@ def _get_allowed_expiry_options() -> list[dict]:
 
 
 def _parse_expiry_minutes(raw_value: str | None) -> int:
-    allowed = getattr(settings, 'CLOUDMEE_ALLOWED_EXPIRY_MINUTES', (5, 10, 30, 60))
-    default_minutes = getattr(settings, 'CLOUDMEE_DEFAULT_EXPIRY_MINUTES', 10)
+    allowed = getattr(settings, 'CLOUDMEE_ALLOWED_EXPIRY_MINUTES', (3, 5))
+    default_minutes = _get_default_expiry_minutes()
     if not raw_value:
         return default_minutes
     try:
@@ -371,7 +377,7 @@ def _build_index_context(**extra) -> dict:
         'max_upload_bytes': getattr(settings, 'CLOUDMEE_MAX_UPLOAD_BYTES', 100 * 1024 * 1024),
         'max_files_per_upload': getattr(settings, 'CLOUDMEE_MAX_FILES_PER_UPLOAD', 25),
         'max_text_chars': getattr(settings, 'CLOUDMEE_MAX_TEXT_CHARS', 200_000),
-        'default_expiry_minutes': getattr(settings, 'CLOUDMEE_DEFAULT_EXPIRY_MINUTES', 10),
+        'default_expiry_minutes': _get_default_expiry_minutes(),
         'expiry_options': _get_allowed_expiry_options(),
     }
     ctx.update(extra)

@@ -1,13 +1,13 @@
 {% extends "base.html" %}
 
-{% block title %}Cloud Mee — Share Files & Text That Auto-Delete in 10 Minutes{% endblock %}
+{% block title %}Cloud Mee — Share Files & Text That Auto-Delete{% endblock %}
 
 {% block content %}
 <section class="hero">
   <h1>Upload, share a code or link, and let it vanish.</h1>
   <p class="hero-subtitle">
     Send up to <strong>{{ max_files_per_upload }} files/images</strong> ({{ max_upload_mb }} MB) or a quick <strong>text snippet</strong>.
-    Get a <strong>6-digit code</strong>, share link, and QR code — auto-deleted after <strong>{{ default_expiry_minutes }} minutes</strong>.
+    Get a <strong>6-digit code</strong>, share link, and QR code — auto-deleted in <strong>3 or 5 minutes</strong>.
   </p>
 </section>
 
@@ -222,7 +222,7 @@
       </div>
       <div class="countdown-chip" id="result-countdown-chip">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-        <span id="result-countdown-text">10:00</span>
+        <span id="result-countdown-text">05:00</span>
       </div>
     </div>
 
@@ -309,7 +309,7 @@
     <div class="feature-icon">3</div>
     <div>
       <h3>Auto-Deleted</h3>
-      <p>Everything vanishes automatically once the 10-minute timer hits zero.</p>
+      <p>Everything vanishes automatically once the 3 or 5 minute timer hits zero.</p>
     </div>
   </div>
 </section>
