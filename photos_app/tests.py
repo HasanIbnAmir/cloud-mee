@@ -510,6 +510,17 @@ class CloudMeeTests(TestCase):
         # Logged-in admin sees Delete button and can delete it
         admin_client = Client()
         admin_client.force_login(admin_user)
+
+        # Admin file detail page renders working download/share links (not broken /media/ links)
+        shared_file = bundle.files.first()
+        admin_file_page = admin_client.get(reverse('admin:photos_app_sharedfile_change', args=[shared_file.pk]))
+        self.assertEqual(admin_file_page.status_code, 200)
+        self.assertContains(
+            admin_file_page,
+            reverse('photos_app:download_single_file', args=[token, shared_file.token]),
+        )
+        self.assertNotContains(admin_file_page, '/media/uploads/')
+
         page = admin_client.get(reverse('photos_app:share_detail', args=[token]))
         self.assertEqual(page.status_code, 200)
         self.assertContains(page, 'share-delete-btn')
