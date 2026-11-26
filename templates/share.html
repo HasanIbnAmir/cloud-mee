@@ -1,0 +1,291 @@
+{% extends "base.html" %}
+
+{% block title %}{{ bundle.display_title }} — Cloud Mee{% endblock %}
+
+{% block topbar_cta %}
+  <a href="{% url 'photos_app:index' %}" class="btn btn-secondary btn-sm">Send New</a>
+{% endblock %}
+
+{% block content %}
+<section
+  class="card share-card"
+  id="share-page"
+  data-remaining-seconds="{{ remaining_seconds }}"
+  data-total-seconds="{{ total_lifetime_seconds }}"
+  data-burn="{{ bundle.burn_after_download|yesno:'true,false' }}"
+  data-is-text="{{ is_text|yesno:'true,false' }}"
+  data-reveal-url="{{ reveal_url }}"
+  data-delete-url="{{ delete_url }}"
+>
+  {% csrf_token %}
+
+  <div id="share-active-view">
+    <div class="result-header">
+      <div class="status-badge status-info">
+        {% if is_text %}
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          Text snippet ready
+        {% elif is_batch %}
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          {{ file_count }} files ready to download
+        {% else %}
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Ready to download
+        {% endif %}
+      </div>
+      <div class="countdown-chip" id="share-countdown-chip">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+        <span id="share-countdown-text">--:--</span>
+      </div>
+    </div>
+
+    <div class="timer-track">
+      <div id="share-timer-bar" class="timer-fill" style="width: 100%"></div>
+    </div>
+
+    {% if is_text %}
+      <!-- Text / Code Snippet View -->
+      <div class="share-file-header">
+        <div class="file-type-badge file-type-badge-lg" aria-hidden="true">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="16 18 22 12 16 6"/>
+            <polyline points="8 6 2 12 8 18"/>
+          </svg>
+        </div>
+        <div class="file-meta">
+          <h1 class="share-file-title">{{ bundle.display_title }}</h1>
+          <div class="result-badges">
+            <span class="meta-chip">{{ bundle.formatted_total_size }}</span>
+            <span class="meta-chip">{{ bundle.text_line_count }} line{{ bundle.text_line_count|pluralize }}</span>
+            {% if bundle.burn_after_download %}
+              <span class="meta-chip meta-chip-amber">One-time secret · Deletes when revealed</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      {% if bundle.burn_after_download %}
+        <div id="burn-text-gate" class="burn-gate-box">
+          <p class="burn-gate-msg">
+            <strong>One-time text snippet:</strong> Click below to reveal this message. It will be permanently deleted from the server the moment you view it.
+          </p>
+          <button type="button" id="reveal-text-btn" class="btn btn-primary btn-lg">
+            Reveal One-Time Text
+          </button>
+        </div>
+
+        <div id="revealed-text-container" class="hidden">
+          <div class="alert alert-warning">
+            <strong>Deleted from server:</strong> This snippet has now been permanently erased. Copy it before closing this tab.
+          </div>
+          <div class="snippet-viewer">
+            <pre id="shared-text-body" class="snippet-pre"></pre>
+          </div>
+          <div class="text-share-actions">
+            <button type="button" id="copy-text-btn" class="btn btn-primary btn-lg">Copy Text</button>
+          </div>
+        </div>
+      {% else %}
+        <div class="snippet-viewer">
+          <pre id="shared-text-body" class="snippet-pre">{{ bundle.text_content }}</pre>
+        </div>
+        <div class="text-share-actions">
+          <button type="button" id="copy-text-btn" class="btn btn-primary btn-lg">Copy Text</button>
+          <a href="{{ download_url }}" class="btn btn-secondary btn-lg">Download .txt</a>
+        </div>
+      {% endif %}
+
+    {% elif not is_batch %}
+      <!-- Single File View -->
+      {% if preview_url %}
+        <div class="share-image-preview">
+          <img src="{{ preview_url }}" alt="Preview of {{ shared_file.original_name }}">
+        </div>
+      {% endif %}
+
+      <div class="share-file-header">
+        <div class="file-type-badge file-type-badge-lg" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <div class="file-meta">
+          <h1 class="share-file-title">{{ shared_file.original_name }}</h1>
+          <div class="result-badges">
+            <span class="meta-chip">{{ shared_file.formatted_size }}</span>
+            <span class="meta-chip">{{ shared_file.content_type }}</span>
+            {% if bundle.burn_after_download %}
+              <span class="meta-chip meta-chip-amber">One-time link · Deletes after download</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      {% if bundle.burn_after_download %}
+        <div class="alert alert-warning" id="burn-notice">
+          <strong>One-time download:</strong> This file will be permanently deleted from the server as soon as you download it.
+        </div>
+      {% endif %}
+
+      <div class="share-primary-actions">
+        <a href="{{ download_url }}" id="download-file-btn" class="btn btn-primary btn-lg btn-block">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download File ({{ bundle.formatted_total_size }})
+        </a>
+      </div>
+
+    {% else %}
+      <!-- Multi-File Batch View -->
+      <div class="share-file-header">
+        <div class="file-type-badge file-type-badge-lg" aria-hidden="true">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+          </svg>
+        </div>
+        <div class="file-meta">
+          <h1 class="share-file-title">{{ bundle.display_title }}</h1>
+          <div class="result-badges">
+            <span class="meta-chip">{{ file_count }} files</span>
+            <span class="meta-chip">{{ bundle.formatted_total_size }} total</span>
+            {% if bundle.burn_after_download %}
+              <span class="meta-chip meta-chip-amber">One-time ZIP · Deletes after download</span>
+            {% endif %}
+          </div>
+        </div>
+      </div>
+
+      {% if bundle.burn_after_download %}
+        <div class="alert alert-warning" id="burn-notice">
+          <strong>One-time download:</strong> All {{ file_count }} files will be downloaded together as one ZIP and permanently deleted right afterward.
+        </div>
+      {% endif %}
+
+      <div class="share-primary-actions">
+        <a href="{{ download_url }}" id="download-file-btn" class="btn btn-primary btn-lg btn-block">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download All as ZIP ({{ file_count }} files · {{ bundle.formatted_total_size }})
+        </a>
+      </div>
+
+      {% if image_entries %}
+        <div class="batch-section">
+          <div class="batch-section-header">
+            <h2>Image Previews ({{ image_entries|length }})</h2>
+            <span class="muted-sm">Click any image to enlarge</span>
+          </div>
+          <div class="gallery-grid" id="gallery-grid">
+            {% for img in image_entries %}
+              <button
+                type="button"
+                class="gallery-tile"
+                data-lightbox-src="{{ img.preview_url }}"
+                data-lightbox-name="{{ img.original_name }}"
+                data-lightbox-download="{{ img.download_url }}"
+                aria-label="Preview {{ img.original_name }}"
+              >
+                <img src="{{ img.preview_url }}" alt="{{ img.original_name }}" loading="lazy">
+                <span class="gallery-tile-caption">{{ img.original_name }}</span>
+              </button>
+            {% endfor %}
+          </div>
+        </div>
+      {% endif %}
+
+      <div class="batch-section">
+        <div class="batch-section-header">
+          <h2>Files in this transfer ({{ file_count }})</h2>
+          {% if bundle.burn_after_download %}
+            <span class="muted-sm">Use Download All above to get all files</span>
+          {% endif %}
+        </div>
+        <ul class="batch-file-list">
+          {% for item in file_entries %}
+            <li class="batch-file-row">
+              <div class="file-preview-left">
+                {% if item.is_image %}
+                  <img src="{{ item.preview_url }}" alt="" class="file-thumb" loading="lazy">
+                {% else %}
+                  <div class="file-type-badge" aria-hidden="true">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                      <polyline points="14 2 14 8 20 8"/>
+                    </svg>
+                  </div>
+                {% endif %}
+                <div class="file-meta">
+                  <div class="file-name">{{ item.original_name }}</div>
+                  <div class="file-size">{{ item.formatted_size }}</div>
+                </div>
+              </div>
+              {% if not bundle.burn_after_download %}
+                <a href="{{ item.download_url }}" class="btn btn-secondary btn-sm">Download</a>
+              {% endif %}
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
+    {% endif %}
+
+    <div class="divider"></div>
+
+    <div class="share-secondary-grid">
+      <div class="share-copy-col">
+        <div class="pickup-inline-pill">
+          <span class="muted-sm">6-Digit Code:</span>
+          <strong id="page-pickup-code">{{ bundle.formatted_pickup_code }}</strong>
+          <button type="button" class="btn btn-ghost btn-sm" data-copy-text="{{ bundle.pickup_code }}">Copy Code</button>
+        </div>
+
+        <label for="page-share-url" class="option-label">Share this link</label>
+        <div class="copy-row">
+          <input type="text" id="page-share-url" class="url-input" readonly value="{{ share_url }}">
+          <button type="button" class="btn btn-secondary" data-copy-target="page-share-url">Copy</button>
+        </div>
+        {% if can_delete %}
+          <div class="owner-controls">
+            <button type="button" id="share-delete-btn" class="btn btn-danger-outline btn-sm">
+              {% if is_batch %}Delete All Files Now{% else %}Delete Now{% endif %}
+            </button>
+          </div>
+        {% endif %}
+      </div>
+      <div class="qr-card qr-card-sm">
+        <img src="{{ qr_url }}" alt="QR code for {{ bundle.display_title }}" width="124" height="124">
+        <span class="qr-caption">Scan QR code</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Shown dynamically when timer reaches 00:00 or owner deletes / burns transfer -->
+  <div id="share-expired-view" class="expired-state hidden">
+    <div class="expired-icon" aria-hidden="true">
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <polyline points="12 6 12 12 16 14"/>
+      </svg>
+    </div>
+    <h2 id="share-expired-title">This transfer has expired</h2>
+    <p id="share-expired-desc">
+      The countdown reached zero and everything has been permanently removed from Cloud Mee.
+    </p>
+    <a href="{% url 'photos_app:index' %}" class="btn btn-primary">Send Something New</a>
+  </div>
+</section>
+
+<!-- Image Lightbox Modal for Batch Gallery -->
+<div id="lightbox-modal" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Image preview">
+  <button type="button" id="lightbox-close" class="lightbox-close" aria-label="Close preview">&times;</button>
+  <button type="button" id="lightbox-prev" class="lightbox-nav lightbox-prev" aria-label="Previous image">&#8249;</button>
+  <div class="lightbox-content">
+    <img id="lightbox-img" src="" alt="">
+    <div class="lightbox-bar">
+      <span id="lightbox-caption"></span>
+      {% if not bundle.burn_after_download %}
+        <a id="lightbox-download" href="#" class="btn btn-primary btn-sm">Download</a>
+      {% endif %}
+    </div>
+  </div>
+  <button type="button" id="lightbox-next" class="lightbox-nav lightbox-next" aria-label="Next image">&#8250;</button>
+</div>
+{% endblock %}

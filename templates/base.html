@@ -1,0 +1,51 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% block title %}Cloud Mee — Temporary File Sharing{% endblock %}</title>
+  <link rel="icon" href="{% static 'cloud1.png' %}">
+  <link rel="stylesheet" href="{% static 'css/style.css' %}">
+</head>
+<body>
+  <div class="bg-glow" aria-hidden="true"></div>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a href="{% url 'photos_app:index' %}" class="brand">
+        <img src="{% static 'cloud1.png' %}" alt="" class="brand-logo" width="32" height="32">
+        <span class="brand-name">Cloud Mee</span>
+      </a>
+      <div class="topbar-actions">
+        <span class="pill pill-indigo">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          Auto-deletes in 10 min
+        </span>
+        {% block topbar_cta %}{% endblock %}
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>© Cloud Mee — Ephemeral file sharing</span>
+      <span>
+        Built by
+        <a href="https://www.instagram.com/fiftytwo.hz.whale_/" target="_blank" rel="noopener noreferrer">amir</a>
+        <strong>×</strong>
+        <a href="https://www.instagram.com/nasfiqul_antu/" target="_blank" rel="noopener noreferrer">antu</a>
+      </span>
+    </div>
+  </footer>
+
+  <script src="{% static 'js/app.js' %}" defer></script>
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

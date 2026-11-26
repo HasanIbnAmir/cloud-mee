@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: cloud-mee
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python manage.py collectstatic --noinput
+    startCommand: python manage.py migrate --noinput && gunicorn photoshare.wsgi:application --workers 1 --threads 4 --timeout 120 --bind 0.0.0.0:$PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: DJANGO_DEBUG
+        value: "False"
+      - key: DJANGO_SECRET_KEY
+        generateValue: true
+      - key: CLOUDMEE_MAX_UPLOAD_MB
+        value: "100"
+      - key: CLOUDMEE_MAX_FILES_PER_UPLOAD
+        value: "25"
+      - key: CLOUDMEE_DEFAULT_EXPIRY_MINUTES
+        value: "10"

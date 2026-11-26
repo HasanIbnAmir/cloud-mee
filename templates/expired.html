@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block title %}File Expired — Cloud Mee{% endblock %}
+
+{% block content %}
+<section class="card share-card">
+  <div class="expired-state">
+    <div class="expired-icon" aria-hidden="true">
+      <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="10"/>
+        <line x1="15" y1="9" x2="9" y2="15"/>
+        <line x1="9" y1="9" x2="15" y2="15"/>
+      </svg>
+    </div>
+    <h1>
+      {% if reason == 'burned' %}
+        This one-time file was already downloaded
+      {% else %}
+        This link has expired or doesn't exist
+      {% endif %}
+    </h1>
+    <p>
+      {% if reason == 'burned' %}
+        The sender enabled "Delete after first download", so the file was permanently erased right after it was downloaded.
+      {% else %}
+        Cloud Mee automatically deletes uploaded files once their timer runs out to keep your transfers private and clean.
+      {% endif %}
+    </p>
+    <a href="{% url 'photos_app:index' %}" class="btn btn-primary btn-lg">Upload a New File</a>
+  </div>
+</section>
+{% endblock %}
